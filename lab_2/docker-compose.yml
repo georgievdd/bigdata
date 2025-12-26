@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  pulsar:
+    image: apachepulsar/pulsar:3.1.0
+    container_name: pulsar
+    ports:
+      - "6650:6650"   # Pulsar binary protocol
+      - "8080:8080"   # Pulsar HTTP admin API
+    environment:
+      - PULSAR_MEM=-Xms512m -Xmx512m
+    command: bin/pulsar standalone
+    volumes:
+      - pulsar_data:/pulsar/data
+    healthcheck:
+      test: ["CMD", "bin/pulsar-admin", "brokers", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  pulsar-manager:
+    image: apachepulsar/pulsar-manager:v0.4.0
+    container_name: pulsar-manager
+    ports:
+      - "9527:9527"   # Pulsar Manager UI
+      - "7750:7750"   # Backend API
+    environment:
+      - SPRING_CONFIGURATION_FILE=/pulsar-manager/pulsar-manager/application.properties
+      - DEFAULT_ENVIRONMENT_NAME=local
+      - DEFAULT_ENVIRONMENT_SERVICE_URL=http://pulsar:8080
+    depends_on:
+      pulsar:
+        condition: service_healthy
+
+  # Init container to create admin user
+  pulsar-manager-init:
+    image: curlimages/curl:latest
+    container_name: pulsar-manager-init
+    depends_on:
+      - pulsar-manager
+    entrypoint: >
+      sh -c "
+        echo 'Waiting for Pulsar Manager...' &&
+        sleep 15 &&
+        curl -s -X PUT 'http://pulsar-manager:7750/pulsar-manager/users/superuser' \
+          -H 'Content-Type: application/json' \
+          -d '{\"name\": \"admin\", \"password\": \"admin123\", \"description\": \"Administrator\", \"email\": \"admin@local.org\"}' &&
+        echo 'Admin user created!' ||
+        echo 'User may already exist'
+      "
+    restart: "no"
+
+volumes:
+  pulsar_data:

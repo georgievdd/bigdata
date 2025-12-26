@@ -1,0 +1,38 @@
+# OpenSky Network Data Collector Configuration with Pulsar
+
+api:
+  base_url: "https://opensky-network.org/api"
+  # Optional authentication (increases rate limit)
+  username: ""
+  password: ""
+
+collector:
+  # Interval between requests in seconds (minimum 20 seconds as per API requirements)
+  interval_seconds: 20
+  # Geographic bounding box (optional, leave empty for worldwide)
+  # Format: [lat_min, lat_max, lon_min, lon_max]
+  bounding_box: []
+  # Example for Europe: [35.0, 72.0, -25.0, 45.0]
+
+output:
+  # Output mode: "terminal" or "file"
+  mode: "terminal"
+  # File path (used when mode is "file")
+  file_path: "flights_data.json"
+  # Format: "json" or "table"
+  format: "table"
+
+pulsar:
+  # Enable sending data to Apache Pulsar
+  enabled: true
+  # Pulsar binary protocol URL (requires pulsar-client, not available on Windows)
+  service_url: "pulsar://localhost:6650"
+  # Pulsar HTTP API URL (works on Windows without pulsar-client)
+  http_url: "http://localhost:8080"
+  # Topic for flight data
+  topic: "persistent://public/default/flights"
+  # Force HTTP API even if native client is available
+  use_http: true
+
+logging:
+  level: "INFO"
